@@ -1,0 +1,697 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Kalahari Agent Team Animation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    color-scheme: light dark;
+    --bg:#f6efe6; --panel:#fffaf2; --panel2:#fdf3e3; --ink:#2b1a12; --muted:#7a5f4d;
+    --line:#e3cdb2; --amber:#e08a1e; --terra:#c7512c; --teal:#0e7c74; --plum:#6d3b8a;
+    --green:#3d8b37; --blue:#2f5fa3; --gold:#b07d10; --rose:#b83a5e;
+    --stage:#f3e2c8; --stage-line:#d9b98a; --shadow:0 10px 28px rgba(90,50,10,.14);
+    --chip:#fff; --ok:#2e7d32; --warn:#b3261e;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#1d1220; --panel:#2a1a2e; --panel2:#33203a; --ink:#f7ead9; --muted:#c9a98f;
+      --line:#4a3350; --stage:#241631; --stage-line:#4a3350; --shadow:0 10px 28px rgba(0,0,0,.45);
+      --chip:#3a2542; --ok:#7fd08a; --warn:#ff9d94;
+    }
+  }
+  *{box-sizing:border-box}
+  html{overflow-x:hidden}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Public Sans",system-ui,sans-serif; line-height:1.45;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:18px 16px 40px}
+  h1,h2,h3{font-family:"Bricolage Grotesque","Public Sans",sans-serif;line-height:1.12;margin:0}
+  header.top{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:flex-end;justify-content:space-between;margin-bottom:12px}
+  h1{font-size:clamp(1.55rem,4.5vw,2.4rem);font-weight:800;letter-spacing:-.01em}
+  h1 .accent{color:var(--terra)}
+  .sub{color:var(--muted);margin:6px 0 0;max-width:62ch;font-size:.98rem}
+  .sample-badge{
+    flex:0 1 auto;max-width:100%;font-weight:700;font-size:.8rem;padding:8px 12px;border-radius:16px;
+    border:2px dashed var(--amber);color:var(--ink);background:var(--panel2);text-align:center;
+  }
+  .pattern{height:12px;border-radius:6px;margin:4px 0 14px;
+    background:
+      conic-gradient(from 45deg at 50% 100%, var(--terra) 90deg, transparent 0) 0 0/24px 12px repeat-x,
+      conic-gradient(from 45deg at 50% 100%, var(--teal) 90deg, transparent 0) 12px 0/24px 12px repeat-x;
+    opacity:.85}
+
+  /* ---------- controls ---------- */
+  .controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+  button{font:inherit;cursor:pointer;min-height:44px;border-radius:12px;border:1.5px solid var(--line);
+    background:var(--panel);color:var(--ink);padding:8px 14px;font-weight:600}
+  button:hover{border-color:var(--amber)}
+  button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+  #playBtn{background:var(--terra);border-color:var(--terra);color:#fff;min-width:118px}
+  .tabs{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
+  .tab[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  .progress-row{display:flex;align-items:center;gap:12px;margin-bottom:12px;font-size:.85rem;color:var(--muted);font-weight:600}
+  .progress{flex:1;height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+  .progress>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--amber),var(--terra));border-radius:99px;transition:width .6s ease}
+
+  /* ---------- stage ---------- */
+  .stage{
+    position:relative;background:var(--stage);border:2px solid var(--stage-line);
+    border-radius:22px;padding:16px;box-shadow:var(--shadow);
+    background-image:radial-gradient(var(--stage-line) 1.2px,transparent 1.3px);
+    background-size:26px 26px;
+  }
+  .floor{
+    display:grid;gap:26px 18px;
+    grid-template-columns:repeat(12,1fr);
+    grid-template-areas:
+      "inputs inputs inputs planner planner planner workers workers workers workers workers workers"
+      "outputs outputs outputs outputs owner owner owner owner judge judge judge judge";
+  }
+  .station{
+    position:relative;background:var(--panel);border:2px solid var(--line);border-radius:16px;
+    padding:14px 14px 82px;min-height:196px;transition:border-color .35s,box-shadow .35s,transform .35s;
+  }
+  .station.active{border-color:var(--amber);box-shadow:0 0 0 4px color-mix(in srgb,var(--amber) 30%,transparent),var(--shadow);transform:translateY(-2px)}
+  .station .num{
+    position:absolute;top:-13px;left:12px;width:27px;height:27px;border-radius:50%;
+    display:grid;place-items:center;font-weight:800;font-size:.85rem;color:#fff;background:var(--terra);
+    border:2px solid var(--panel);z-index:3;
+  }
+  .station h2{font-size:1.02rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em}
+  .station .role{color:var(--muted);font-size:.82rem;margin:3px 0 10px}
+  #st-inputs{grid-area:inputs} #st-planner{grid-area:planner} #st-workers{grid-area:workers;padding-bottom:16px}
+  #st-judge{grid-area:judge} #st-owner{grid-area:owner} #st-outputs{grid-area:outputs}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+  .chips li{background:var(--chip);border:1.5px solid var(--line);border-radius:999px;
+    padding:4px 10px;font-size:.78rem;font-weight:600}
+  .chips li.hot{border-color:var(--terra);color:var(--terra)}
+  .chips li.done{border-color:var(--ok);color:var(--ok)}
+  .mini-list{margin:0;padding:0;list-style:none;font-size:.84rem;display:grid;gap:5px}
+  .mini-list li{display:flex;gap:7px;align-items:baseline}
+  .mini-list .tick{color:var(--ok);font-weight:800}
+  .desks{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .desk{position:relative;border:1.5px dashed var(--line);border-radius:12px;padding:10px 8px 94px;text-align:center;background:var(--panel2);transition:border-color .35s,box-shadow .35s}
+  .desk.active{border:2px solid var(--amber);box-shadow:0 0 0 3px color-mix(in srgb,var(--amber) 30%,transparent)}
+  .desk h3{font-size:.86rem;font-weight:800}
+  .desk p{margin:2px 0 0;font-size:.74rem;color:var(--muted)}
+  .queue-item,.output-item{
+    display:none;margin-top:4px;background:var(--chip);border:1.5px solid var(--line);
+    border-radius:10px;padding:8px 10px;font-size:.82rem;font-weight:600;position:relative;
+  }
+  .queue-item.show,.output-item.show{display:block}
+  .stamp{
+    display:none;position:absolute;right:8px;top:50%;transform:translateY(-50%) rotate(-9deg);
+    border:2.5px solid var(--ok);color:var(--ok);font-weight:800;font-size:.72rem;letter-spacing:.08em;
+    padding:2px 8px;border-radius:6px;text-transform:uppercase;background:color-mix(in srgb,var(--panel) 80%,transparent);
+  }
+  .stamp.show{display:block;animation:stampIn .35s ease}
+  @keyframes stampIn{from{transform:translateY(-50%) rotate(-9deg) scale(1.7);opacity:0}to{transform:translateY(-50%) rotate(-9deg) scale(1);opacity:1}}
+  .feedback{
+    margin-top:16px;display:flex;gap:10px;align-items:center;justify-content:center;text-align:center;
+    font-size:.88rem;font-weight:600;color:var(--muted);border:2px dashed var(--line);
+    border-radius:12px;padding:10px 14px;background:var(--panel);transition:all .35s;
+  }
+  .feedback.active{color:var(--ink);border-color:var(--teal);box-shadow:0 0 0 3px color-mix(in srgb,var(--teal) 25%,transparent)}
+  .feedback .loop{font-size:1.25rem;color:var(--teal);display:inline-block}
+  .feedback.active .loop{animation:spin 1.6s linear infinite}
+  @keyframes spin{to{transform:rotate(-360deg)}}
+
+  /* ---------- agents ---------- */
+  .agent{
+    position:absolute;left:0;top:0;width:0;height:0;z-index:20;pointer-events:none;
+    transition:left 1.15s cubic-bezier(.45,.05,.35,1),top 1.15s cubic-bezier(.45,.05,.35,1);
+  }
+  .agent.no-anim{transition:none}
+  .agent .body-wrap{position:absolute;left:0;bottom:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center}
+  .agent .char{position:relative;width:46px;height:58px;animation:bob 2.6s ease-in-out infinite}
+  .agent.walking .char{animation:walkBob .34s ease-in-out infinite}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+  @keyframes walkBob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-6px) rotate(3deg)}}
+  .agent .head{
+    position:absolute;top:0;left:50%;transform:translateX(-50%);width:30px;height:30px;border-radius:50%;
+    background:#8d5524;border:2.5px solid rgba(0,0,0,.25);z-index:2;
+  }
+  .agent .head::before{content:"";position:absolute;top:-3px;left:2px;right:2px;height:12px;border-radius:99px 99px 4px 4px;background:#241611}
+  .agent .eye{position:absolute;top:14px;width:4px;height:4px;border-radius:50%;background:#1d1008}
+  .agent .eye.l{left:8px}.agent .eye.r{right:8px}
+  .agent .smile{position:absolute;top:18px;left:50%;transform:translateX(-50%);width:11px;height:6px;
+    border-bottom:2.5px solid #1d1008;border-radius:0 0 99px 99px}
+  .agent .torso{
+    position:absolute;bottom:6px;left:50%;transform:translateX(-50%);width:38px;height:30px;
+    border-radius:16px 16px 10px 10px;background:var(--c);border:2.5px solid rgba(0,0,0,.22);
+  }
+  .agent .torso::after{content:"";position:absolute;inset:5px 12px auto;height:7px;border-radius:99px;background:rgba(255,255,255,.45)}
+  .agent .feet{position:absolute;bottom:0;left:50%;transform:translateX(-50%);display:flex;gap:12px}
+  .agent .feet i{width:11px;height:6px;border-radius:99px;background:#2b1a12;display:block}
+  .agent.walking .feet i:first-child{animation:stepA .34s ease-in-out infinite}
+  .agent.walking .feet i:last-child{animation:stepA .34s ease-in-out infinite reverse}
+  @keyframes stepA{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+  .agent .shadow{position:absolute;bottom:-5px;left:50%;transform:translateX(-50%);width:40px;height:8px;
+    border-radius:50%;background:rgba(60,30,5,.22)}
+  .agent .tag{
+    margin-top:5px;background:var(--ink);color:var(--bg);font-size:.66rem;font-weight:700;
+    padding:2px 8px;border-radius:999px;white-space:nowrap;
+  }
+  .agent .carry{
+    display:none;position:absolute;bottom:34px;left:26px;z-index:4;background:#fff;color:#2b1a12;
+    border:2px solid var(--amber);border-radius:8px;padding:3px 8px;font-size:.68rem;font-weight:800;
+    white-space:nowrap;box-shadow:0 4px 10px rgba(0,0,0,.18);transform:rotate(4deg);
+  }
+  .agent.carrying .carry{display:block}
+  .bubble{
+    display:none;position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);
+    width:max-content;max-width:210px;background:#fff;color:#2b1a12;border:2px solid #2b1a12;
+    border-radius:14px;padding:8px 11px;font-size:.82rem;font-weight:600;line-height:1.35;
+    box-shadow:0 8px 20px rgba(0,0,0,.2);z-index:30;text-align:center;
+  }
+  .bubble::after{content:"";position:absolute;top:100%;left:50%;transform:translateX(-50%);
+    border:8px solid transparent;border-top-color:#2b1a12;border-bottom:0}
+  .bubble.show{display:block;animation:pop .3s ease}
+  @keyframes pop{from{transform:translateX(-50%) scale(.8);opacity:0}to{transform:translateX(-50%) scale(1);opacity:1}}
+
+  /* ---------- info panels ---------- */
+  .info{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+  .card{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:16px 18px;box-shadow:var(--shadow)}
+  .card h2{font-size:1.12rem;font-weight:800;margin-bottom:6px}
+  .card p{margin:0;color:var(--muted)}
+  .card .step-label{font-size:.78rem;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--terra);margin-bottom:4px}
+  .draft-box{background:var(--panel2);border:1.5px dashed var(--line);border-radius:12px;padding:12px 14px;margin-top:10px;min-height:74px}
+  .draft-box .from{font-size:.74rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+  .draft-box .text{font-size:.95rem}
+  .draft-box .placeholder{color:var(--muted);font-style:italic}
+  .checks{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px;font-size:.9rem;font-weight:600}
+  .checks li{opacity:.38;transition:opacity .3s}
+  .checks li .mark{display:inline-grid;place-items:center;width:21px;height:21px;border-radius:50%;
+    border:2px solid var(--line);margin-right:8px;font-size:.75rem;vertical-align:-5px;background:var(--chip)}
+  .checks li.pass{opacity:1;color:var(--ok)} .checks li.pass .mark{border-color:var(--ok)}
+  .checks li.flag{opacity:1;color:var(--warn)} .checks li.flag .mark{border-color:var(--warn)}
+  footer{margin-top:20px;color:var(--muted);font-size:.88rem;text-align:center}
+  footer strong{color:var(--ink)}
+
+  @media (max-width:820px){
+    .floor{grid-template-columns:1fr;grid-template-areas:"inputs" "planner" "workers" "judge" "owner" "outputs";gap:24px}
+    .station{min-height:0;padding-bottom:80px}
+    .desks{grid-template-columns:1fr}
+    .desk{padding-bottom:76px}
+    .info{grid-template-columns:1fr}
+    .tabs{margin-left:0;width:100%}
+    .controls button{padding:6px 10px;font-size:.9rem}
+    #playBtn{min-width:100px}
+    .sample-badge{width:100%}
+    .tab{flex:1;padding:8px 6px;font-size:.86rem}
+    .bubble{max-width:168px;font-size:.78rem}
+    .agent .char{width:42px;height:54px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .agent{transition:none}
+    .agent .char,.agent .feet i,.feedback.active .loop{animation:none}
+    .progress>i{transition:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Kalahari <span class="accent">Agent Team</span>, at work</h1>
+      <p class="sub">Watch the dummy team solve a problem step by step: a job arrives, the Planner assigns it,
+        a Worker drafts the reply, the Judge checks it, and nothing goes out until the Owner approves.</p>
+    </div>
+    <div class="sample-badge">Sample-data illustration — nothing real is sent or posted</div>
+  </header>
+  <div class="pattern" aria-hidden="true"></div>
+
+  <div class="controls">
+    <button id="playBtn" type="button" aria-label="Pause animation">❚❚ Pause</button>
+    <button id="backBtn" type="button">← Step back</button>
+    <button id="fwdBtn" type="button">Step forward →</button>
+    <button id="restartBtn" type="button">↺ Restart</button>
+    <button id="speedBtn" type="button" aria-label="Toggle speed">Speed 1×</button>
+    <div class="tabs" role="group" aria-label="Choose a problem">
+      <button class="tab" type="button" data-scn="0" aria-pressed="true">★ 2-star review</button>
+      <button class="tab" type="button" data-scn="1" aria-pressed="false">Party enquiry</button>
+      <button class="tab" type="button" data-scn="2" aria-pressed="false">Friday event, no post</button>
+    </div>
+  </div>
+  <div class="progress-row">
+    <span id="stepCount">Step 1 of 11</span>
+    <div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
+    <span id="runLabel">Problem 1 of 3 · loops automatically</span>
+  </div>
+
+  <section class="stage" id="stage" aria-label="Animated flowchart of the Kalahari agent team">
+    <div class="floor">
+      <article class="station" id="st-inputs">
+        <span class="num">1</span>
+        <h2>Inputs</h2>
+        <p class="role">New things arrive here</p>
+        <ul class="chips">
+          <li id="chip-problem">Google reviews</li>
+          <li>Party enquiries</li>
+          <li>Events</li>
+          <li>Weekly numbers</li>
+          <li>Owner settings</li>
+        </ul>
+      </article>
+
+      <article class="station" id="st-planner">
+        <span class="num">2</span>
+        <h2>Planner</h2>
+        <p class="role">Ada scans, spots what is urgent, assigns jobs</p>
+        <ul class="mini-list">
+          <li><span class="tick">✓</span> Scan everything new</li>
+          <li><span class="tick">✓</span> Pick the urgent jobs</li>
+          <li><span class="tick">✓</span> Give each job to a Worker</li>
+        </ul>
+      </article>
+
+      <article class="station" id="st-workers">
+        <span class="num">3</span>
+        <h2>Workers</h2>
+        <p class="role">Each Worker drafts one kind of message</p>
+        <div class="desks">
+          <div class="desk" id="desk-w1"><h3>Worker 1 · Guest Care</h3><p>Bola drafts review replies</p></div>
+          <div class="desk" id="desk-w2"><h3>Worker 2 · Bookings</h3><p>Chidi drafts party replies</p></div>
+          <div class="desk" id="desk-w3"><h3>Worker 3 · Growth</h3><p>Dara drafts posts + report</p></div>
+        </div>
+      </article>
+
+      <article class="station" id="st-judge">
+        <span class="num">4</span>
+        <h2>Judge</h2>
+        <p class="role">Efe checks every draft before it goes further</p>
+        <ul class="mini-list">
+          <li><span class="tick">✓</span> Polite tone?</li>
+          <li><span class="tick">✓</span> Prices &amp; hours correct?</li>
+          <li><span class="tick">✓</span> No risky promises?</li>
+        </ul>
+      </article>
+
+      <article class="station" id="st-owner">
+        <span class="num">5</span>
+        <h2>Owner approval queue</h2>
+        <p class="role">Nnena has the final say — one tap for passed drafts, a close read for flagged ones</p>
+        <div class="queue-item" id="queueItem"><span id="queueText">Draft waiting…</span><span class="stamp" id="stamp">Approved</span></div>
+      </article>
+
+      <article class="station" id="st-outputs">
+        <span class="num">6</span>
+        <h2>Outputs</h2>
+        <p class="role">Only after approval</p>
+        <ul class="chips">
+          <li id="out-reply">Replies posted</li>
+          <li id="out-follow">Follow-ups sent</li>
+          <li id="out-post">Posts published</li>
+        </ul>
+        <div class="output-item" id="outputItem"></div>
+      </article>
+    </div>
+
+    <div class="feedback" id="feedback">
+      <span class="loop" aria-hidden="true">↺</span>
+      <span><strong>Feedback loop:</strong> weekly numbers and the Owner's approvals shape next week's priorities — then the team starts again.</span>
+    </div>
+    <!-- agents are added here by script -->
+  </section>
+
+  <div class="info">
+    <article class="card" aria-live="polite">
+      <div class="step-label" id="nowLabel">Now happening</div>
+      <h2 id="nowTitle">A problem arrives</h2>
+      <p id="nowBody"></p>
+    </article>
+    <article class="card">
+      <div class="step-label">The job on the desk</div>
+      <h2 id="jobTitle">2-star Google review</h2>
+      <div class="draft-box">
+        <div class="from" id="draftFrom">The problem</div>
+        <div class="text" id="draftText"></div>
+      </div>
+      <ul class="checks" id="checks">
+        <li data-check="0"><span class="mark">?</span>Polite tone</li>
+        <li data-check="1"><span class="mark">?</span>Prices &amp; hours correct</li>
+        <li data-check="2"><span class="mark">?</span>No risky promises</li>
+      </ul>
+    </article>
+  </div>
+
+  <footer>
+    <strong>How to read it:</strong> follow the numbered stations 1 → 6. The agents carry each job from desk to desk,
+    and the Owner's stamp is the gate — <strong>no approval, nothing goes out.</strong>
+    All people, messages and numbers here are dummy sample data for illustration.
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var stage = document.getElementById('stage');
+
+  /* ---------- agents ---------- */
+  var AGENTS = {
+    planner:{name:'Ada · Planner',   color:'#6d3b8a', home:['st-planner',.5,.97]},
+    w1:{name:'Bola · Guest Care',    color:'#0e7c74', home:['desk-w1',.5,.97]},
+    w2:{name:'Chidi · Bookings',     color:'#c7512c', home:['desk-w2',.5,.97]},
+    w3:{name:'Dara · Growth',        color:'#3d8b37', home:['desk-w3',.5,.97]},
+    judge:{name:'Efe · Judge',       color:'#2f5fa3', home:['st-judge',.5,.97]},
+    owner:{name:'Nnena · Owner',     color:'#b07d10', home:['st-owner',.5,.97]}
+  };
+  var agentEls = {};
+  Object.keys(AGENTS).forEach(function(id){
+    var a = AGENTS[id];
+    var el = document.createElement('div');
+    el.className = 'agent'; el.id = 'agent-' + id;
+    el.style.setProperty('--c', a.color);
+    el.innerHTML =
+      '<div class="body-wrap">' +
+        '<div class="bubble" role="status"></div>' +
+        '<div class="char"><div class="shadow"></div>' +
+          '<div class="torso"></div>' +
+          '<div class="head"><span class="eye l"></span><span class="eye r"></span><span class="smile"></span></div>' +
+          '<div class="feet"><i></i><i></i></div>' +
+          '<div class="carry"></div>' +
+        '</div>' +
+        '<div class="tag">' + a.name + '</div>' +
+      '</div>';
+    stage.appendChild(el);
+    agentEls[id] = el;
+  });
+
+  function anchor(stationId, fx, fy){
+    var s = document.getElementById(stationId);
+    var sr = stage.getBoundingClientRect(), r = s.getBoundingClientRect();
+    return { x:(r.left - sr.left) + r.width * fx, y:(r.top - sr.top) + r.height * fy };
+  }
+  function place(id, stationId, fx, fy, instant){
+    var p = anchor(stationId, fx, fy), el = agentEls[id];
+    if(instant) el.classList.add('no-anim');
+    el.style.left = p.x + 'px'; el.style.top = p.y + 'px';
+    if(instant){ void el.offsetWidth; el.classList.remove('no-anim'); }
+  }
+
+  /* ---------- scenarios ---------- */
+  var SCENARIOS = [
+    {
+      tab:'2-star Google review', worker:'w1', desk:'desk-w1', outChip:'out-reply',
+      problemChip:'★ 2-star review!',
+      problem:'“Food was great, but we waited 40 minutes for our mains.” — new 2-star Google review, unanswered.',
+      arrive:'A 2-star review just landed and nobody has replied. Unhappy guests who feel ignored rarely come back.',
+      plannerSay:'Urgent: unanswered 2-star review!',
+      assignSay:'Bola, this one is yours — Guest Care.',
+      workerSay:'On it! Drafting a reply…',
+      draft1:'“Sorry for the wait! Come back and your next meal is completely free.”',
+      judgeFlag:'Flagged! A free meal is a promise the Owner never approved.',
+      fixSay:'Good catch. Softening it…',
+      draft2:'“Thank you for telling us, and sorry for the wait. We are adding staff on busy nights — we hope to welcome you back soon.”',
+      judgePass:'Now it passes: polite, honest, no risky promises.',
+      ownerSay:'Read it closely — approved.',
+      output:'Reply posted on Google ✓',
+      outputSay:'Posted — only after approval.',
+      feedback:'Review replies and ratings feed into next week’s priorities.'
+    },
+    {
+      tab:'Private-party enquiry', worker:'w2', desk:'desk-w2', outChip:'out-follow',
+      problemChip:'Party enquiry waiting!',
+      problem:'“Hi, can we book for 30 guests, a birthday, Saturday from 8pm?” — party enquiry waiting since yesterday.',
+      arrive:'A 30-guest birthday enquiry has been waiting a day. Slow replies lose bookings to the next venue.',
+      plannerSay:'Urgent: 30 guests waiting on an answer!',
+      assignSay:'Chidi, Bookings — please follow up fast.',
+      workerSay:'Drafting a warm follow-up…',
+      draft1:'“Thanks for thinking of Kalahari! We would love to host your 30 guests on Saturday from 8pm. Shall I hold the lounge corner while you confirm final numbers?”',
+      judgeFlag:null, fixSay:null, draft2:null,
+      judgePass:'Passes: polite, correct details, no price promised before the Owner confirms.',
+      ownerSay:'Judge passed it — one tap. Approved!',
+      output:'Follow-up sent to the guest ✓',
+      outputSay:'Sent — only after approval.',
+      feedback:'Bookings won and lost shape next week’s priorities.'
+    },
+    {
+      tab:'Friday event, no post yet', worker:'w3', desk:'desk-w3', outChip:'out-post',
+      problemChip:'Friday event, no post!',
+      problem:'Friday Afrobeats night is on the calendar, doors 9pm — but no post has gone out yet.',
+      arrive:'Friday’s Afrobeats night has no post. An event nobody hears about is an empty room.',
+      plannerSay:'Friday event, still no post!',
+      assignSay:'Dara, Growth — this one is yours.',
+      workerSay:'Writing the post now…',
+      draft1:'“Friday at Kalahari: Afrobeats night, doors 9pm. Kitchen open late — bring your people.”',
+      judgeFlag:null, fixSay:null, draft2:null,
+      judgePass:'Passes: right day, right time, nothing promised that we cannot deliver.',
+      ownerSay:'Looks good — approved!',
+      output:'Event post published ✓',
+      outputSay:'Published — only after approval.',
+      feedback:'Post reach and Friday turnout feed the weekly numbers.'
+    }
+  ];
+
+  function buildSteps(s){
+    var w = s.worker, steps = [];
+    function S(o){ steps.push(o); }
+    S({title:'A problem arrives', body:s.arrive, hi:'st-inputs', speaker:null, bubble:null,
+       moves:[], draft:'problem', checks:[], queue:false, stamp:false, output:false, feedback:false, chip:true});
+    S({title:'Planner spots it', body:'Ada scans the inputs, sees what is urgent, and picks the job up first — before anything less important.',
+       hi:'st-planner', speaker:'planner', bubble:s.plannerSay,
+       moves:[['planner','st-inputs',.5,.97]], carry:['planner','★ Job'], draft:'problem', checks:[], queue:false, stamp:false, output:false, feedback:false, chip:true});
+    S({title:'Planner assigns the job', body:'Ada carries the job back to her desk, ranks it against today’s other work, and hands it to the right Worker.',
+       hi:'st-planner', speaker:'planner', bubble:s.assignSay,
+       moves:[['planner','st-planner',.5,.97]], carry:['planner','★ Job'], draft:'problem', checks:[], queue:false, stamp:false, output:false, feedback:false, chip:true});
+    S({title:'Worker picks it up', body:'The Worker collects the job from the Planner. One clear job, one clear owner — nothing falls between desks.',
+       hi:s.desk, speaker:w, bubble:s.workerSay,
+       moves:[[w,'st-planner',.72,.97]], carry:[w,'★ Job'], draft:'problem', checks:[], queue:false, stamp:false, output:false, feedback:false, chip:true});
+    S({title:'Worker drafts the message', body:'Back at their desk, the Worker writes a first draft using the Owner’s settings — opening hours, tone, and what may be promised.',
+       hi:s.desk, speaker:w, bubble:'Draft ready. Taking it to the Judge…',
+       moves:[[w,s.desk,.5,.97]], carry:[w,'✎ Draft'], draft:'draft1', checks:[], queue:false, stamp:false, output:false, feedback:false, chip:true});
+    if(s.judgeFlag){
+      S({title:'Judge checks the draft', body:'Efe reads every draft before it goes further: polite tone, correct prices and hours, and no risky promises.',
+         hi:'st-judge', speaker:'judge', bubble:'Checking tone, facts, promises…',
+         moves:[[w,'st-judge',.28,.97]], carry:[w,'✎ Draft'], draft:'draft1', checks:['pass','pass','pending'], queue:false, stamp:false, output:false, feedback:false, chip:true});
+      S({title:'Judge flags a problem', body:'This draft promises a free meal the Owner never approved. The Judge stops it here — flagged drafts never reach guests.',
+         hi:'st-judge', speaker:'judge', bubble:s.judgeFlag,
+         moves:[], carry:[w,'⚠ Flagged'], draft:'draft1', checks:['pass','pass','flag'], queue:false, stamp:false, output:false, feedback:false, chip:true});
+      S({title:'Worker fixes the draft', body:'The Worker rewrites the risky part on the spot — same apology, no unapproved promise — and the Judge checks again.',
+         hi:'st-judge', speaker:w, bubble:s.fixSay,
+         moves:[], carry:[w,'✎ Draft v2'], draft:'draft2', checks:['pass','pass','pass'], queue:false, stamp:false, output:false, feedback:false, chip:true});
+    } else {
+      S({title:'Judge checks the draft', body:'Efe reads every draft before it goes further: polite tone, correct prices and hours, and no risky promises.',
+         hi:'st-judge', speaker:'judge', bubble:'Checking tone, facts, promises…',
+         moves:[[w,'st-judge',.28,.97]], carry:[w,'✎ Draft'], draft:'draft1', checks:['pass','pass','pending'], queue:false, stamp:false, output:false, feedback:false, chip:true});
+    }
+    S({title:'Judge passes it', body:s.judgePass + ' Passed drafts go to the Owner’s queue ready for a quick decision.',
+       hi:'st-judge', speaker:'judge', bubble:'Passed ✓ To the Owner’s queue.',
+       moves:[], carry:[w,'✓ Passed'], draft:s.draft2?'draft2':'draft1', checks:['pass','pass','pass'], queue:false, stamp:false, output:false, feedback:false, chip:true});
+    S({title:'Owner approval queue', body:'Nnena sees the passed draft in her queue. ' + (s.judgeFlag ? 'Because it was flagged earlier, she reads it closely before deciding.' : 'Judge-passed drafts take one tap to approve.'),
+       hi:'st-owner', speaker:'owner', bubble:s.ownerSay,
+       moves:[[w,'st-owner',.24,.97]], carry:[w,'✓ Passed'], draft:s.draft2?'draft2':'draft1', checks:['pass','pass','pass'], queue:true, stamp:true, output:false, feedback:false, chip:true});
+    S({title:'Output — only after approval', body:'With the Owner’s stamp on it, the message finally goes out. Without approval, it would have stayed in the queue.',
+       hi:'st-outputs', speaker:w, bubble:s.outputSay,
+       moves:[[w,'st-outputs',.5,.97]], carry:null, draft:s.draft2?'draft2':'draft1', checks:['pass','pass','pass'], queue:true, stamp:true, output:true, feedback:false, chip:false});
+    S({title:'Feedback loop', body:s.feedback + ' Ada collects the weekly numbers from the outputs.',
+       hi:'st-outputs', speaker:'planner', bubble:'Collecting the weekly numbers…',
+       moves:[['planner','st-outputs',.78,.97],[w,s.desk,.5,.97]], carry:['planner','↺ Numbers'], draft:s.draft2?'draft2':'draft1', checks:['pass','pass','pass'], queue:true, stamp:true, output:true, feedback:true, chip:false});
+    S({title:'Back to the top', body:'Ada carries the numbers back to the inputs. They shape which jobs matter most next week — and the team starts the next run.',
+       hi:'st-inputs', speaker:'planner', bubble:'Weekly numbers in. Next run!',
+       moves:[['planner','st-inputs',.78,.97]], carry:['planner','↺ Numbers'], draft:s.draft2?'draft2':'draft1', checks:['pass','pass','pass'], queue:true, stamp:true, output:true, feedback:true, chip:false});
+    return steps;
+  }
+
+  /* ---------- state & engine ---------- */
+  var scnIndex = 0, stepIndex = 0, steps = buildSteps(SCENARIOS[0]);
+  var playing = true, speed = 1, timer = null, typeTimer = null;
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(reduced) playing = false;
+
+  var els = {
+    play:document.getElementById('playBtn'), back:document.getElementById('backBtn'),
+    fwd:document.getElementById('fwdBtn'), restart:document.getElementById('restartBtn'),
+    speed:document.getElementById('speedBtn'), stepCount:document.getElementById('stepCount'),
+    bar:document.getElementById('progressBar'), runLabel:document.getElementById('runLabel'),
+    nowTitle:document.getElementById('nowTitle'), nowBody:document.getElementById('nowBody'),
+    jobTitle:document.getElementById('jobTitle'), draftFrom:document.getElementById('draftFrom'),
+    draftText:document.getElementById('draftText'), checks:document.querySelectorAll('#checks li'),
+    queueItem:document.getElementById('queueItem'), queueText:document.getElementById('queueText'),
+    stamp:document.getElementById('stamp'), outputItem:document.getElementById('outputItem'),
+    feedback:document.getElementById('feedback'), chip:document.getElementById('chip-problem')
+  };
+
+  function positionsUpTo(i){
+    var pos = {};
+    Object.keys(AGENTS).forEach(function(id){ pos[id] = AGENTS[id].home; });
+    for(var k=0;k<=i;k++){
+      steps[k].moves.forEach(function(m){ pos[m[0]] = [m[1],m[2],m[3]]; });
+    }
+    return pos;
+  }
+
+  function setDraft(kind, animate){
+    var s = SCENARIOS[scnIndex];
+    clearInterval(typeTimer);
+    var label, text;
+    if(kind==='problem'){ label='The problem'; text=s.problem; }
+    else if(kind==='draft1'){ label='Worker’s draft' + (s.draft2?' (first version)':''); text=s.draft1; }
+    else { label='Worker’s draft (fixed version)'; text=s.draft2; }
+    els.draftFrom.textContent = label;
+    if(animate && kind!=='problem' && !reduced){
+      els.draftText.textContent = '';
+      var n = 0;
+      typeTimer = setInterval(function(){
+        n += 3; els.draftText.textContent = text.slice(0,n);
+        if(n >= text.length) clearInterval(typeTimer);
+      }, 24 / speed);
+    } else {
+      els.draftText.textContent = text;
+    }
+  }
+
+  function applyStep(i, animate){
+    stepIndex = i;
+    var s = SCENARIOS[scnIndex], st = steps[i];
+    /* agents */
+    var pos = positionsUpTo(i);
+    Object.keys(AGENTS).forEach(function(id){
+      place(id, pos[id][0], pos[id][1], pos[id][2], !animate);
+      agentEls[id].classList.remove('carrying','walking');
+      var b = agentEls[id].querySelector('.bubble');
+      b.classList.remove('show'); b.textContent = '';
+    });
+    if(animate){
+      st.moves.forEach(function(m){
+        agentEls[m[0]].classList.add('walking');
+        setTimeout(function(){ agentEls[m[0]].classList.remove('walking'); }, 1200 / speed);
+      });
+    }
+    if(st.carry){
+      var cEl = agentEls[st.carry[0]];
+      cEl.classList.add('carrying');
+      cEl.querySelector('.carry').textContent = st.carry[1];
+    }
+    if(st.speaker && st.bubble){
+      var bub = agentEls[st.speaker].querySelector('.bubble');
+      bub.textContent = st.bubble;
+      /* delay bubble until the walk mostly lands */
+      var walked = st.moves.some(function(m){ return m[0]===st.speaker; });
+      if(animate && walked && !reduced){
+        setTimeout(function(){ if(stepIndex===i) bub.classList.add('show'); }, 750 / speed);
+      } else bub.classList.add('show');
+    }
+    /* station highlight */
+    document.querySelectorAll('.station,.desk').forEach(function(el){ el.classList.remove('active'); });
+    var hi = document.getElementById(st.hi);
+    if(hi) hi.classList.add('active');
+    if(st.hi.indexOf('desk-')===0) document.getElementById('st-workers').classList.add('active');
+    /* panels */
+    els.nowTitle.textContent = st.title;
+    els.nowBody.textContent = st.body;
+    els.jobTitle.textContent = s.tab;
+    setDraft(st.draft, animate);
+    els.checks.forEach(function(li, idx){
+      li.className = ''; li.querySelector('.mark').textContent = '?';
+      var v = st.checks[idx];
+      if(v==='pass'){ li.className='pass'; li.querySelector('.mark').textContent='✓'; }
+      if(v==='flag'){ li.className='flag'; li.querySelector('.mark').textContent='⚠'; }
+    });
+    els.queueItem.classList.toggle('show', !!st.queue);
+    els.queueText.textContent = s.tab + ' — draft waiting';
+    els.stamp.classList.toggle('show', !!st.stamp);
+    els.outputItem.classList.toggle('show', !!st.output);
+    els.outputItem.textContent = s.output;
+    ['out-reply','out-follow','out-post'].forEach(function(id){
+      document.getElementById(id).classList.toggle('done', !!st.output && id===s.outChip);
+    });
+    els.feedback.classList.toggle('active', !!st.feedback);
+    els.chip.textContent = st.chip ? s.problemChip : 'Google reviews';
+    els.chip.classList.toggle('hot', !!st.chip);
+    els.stepCount.textContent = 'Step ' + (i+1) + ' of ' + steps.length;
+    els.bar.style.width = ((i+1)/steps.length*100) + '%';
+    els.runLabel.textContent = 'Problem ' + (scnIndex+1) + ' of 3 · loops automatically';
+    document.querySelectorAll('.tab').forEach(function(t, idx){
+      t.setAttribute('aria-pressed', idx===scnIndex ? 'true' : 'false');
+    });
+  }
+
+  function schedule(){
+    clearTimeout(timer);
+    if(!playing) return;
+    timer = setTimeout(function(){
+      if(stepIndex < steps.length - 1){
+        applyStep(stepIndex + 1, true);
+      } else {
+        scnIndex = (scnIndex + 1) % SCENARIOS.length;
+        steps = buildSteps(SCENARIOS[scnIndex]);
+        /* walk everyone home, then start the next problem */
+        Object.keys(AGENTS).forEach(function(id){
+          var h = AGENTS[id].home; place(id, h[0], h[1], h[2], false);
+          agentEls[id].classList.add('walking');
+          setTimeout(function(){ agentEls[id].classList.remove('walking'); }, 1200 / speed);
+        });
+        setTimeout(function(){ applyStep(0, true); schedule(); }, reduced ? 60 : 1250 / speed);
+        return;
+      }
+      schedule();
+    }, 3400 / speed);
+  }
+
+  function setPlaying(p){
+    playing = p;
+    els.play.textContent = playing ? '❚❚ Pause' : '▶ Play';
+    els.play.setAttribute('aria-label', playing ? 'Pause animation' : 'Play animation');
+    schedule();
+  }
+  els.play.addEventListener('click', function(){ setPlaying(!playing); });
+  els.fwd.addEventListener('click', function(){
+    setPlaying(false);
+    if(stepIndex < steps.length - 1) applyStep(stepIndex + 1, true);
+  });
+  els.back.addEventListener('click', function(){
+    setPlaying(false);
+    if(stepIndex > 0) applyStep(stepIndex - 1, true);
+  });
+  els.restart.addEventListener('click', function(){
+    applyStep(0, true); schedule();
+  });
+  els.speed.addEventListener('click', function(){
+    speed = speed === 1 ? 1.6 : 1;
+    els.speed.textContent = 'Speed ' + (speed === 1 ? '1×' : '1.6×');
+    schedule();
+  });
+  document.querySelectorAll('.tab').forEach(function(t){
+    t.addEventListener('click', function(){
+      scnIndex = parseInt(t.getAttribute('data-scn'), 10);
+      steps = buildSteps(SCENARIOS[scnIndex]);
+      document.querySelectorAll('.tab').forEach(function(x, idx){
+        x.setAttribute('aria-pressed', idx===scnIndex ? 'true' : 'false');
+      });
+      Object.keys(AGENTS).forEach(function(id){
+        var h = AGENTS[id].home; place(id, h[0], h[1], h[2], false);
+      });
+      setTimeout(function(){ applyStep(0, true); schedule(); }, reduced ? 30 : 380 / speed);
+    });
+  });
+
+  var resizeT = null;
+  window.addEventListener('resize', function(){
+    clearTimeout(resizeT);
+    resizeT = setTimeout(function(){
+      var pos = positionsUpTo(stepIndex);
+      Object.keys(AGENTS).forEach(function(id){ place(id, pos[id][0], pos[id][1], pos[id][2], true); });
+    }, 120);
+  });
+
+  /* init after layout + fonts settle */
+  function init(){
+    applyStep(0, false);
+    setPlaying(playing);
+  }
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ setTimeout(init, 60); });
+  else window.addEventListener('load', init);
+  setTimeout(function(){ if(!els.nowBody.textContent) init(); }, 900);
+})();
+</script>
+</body>
+</html>
